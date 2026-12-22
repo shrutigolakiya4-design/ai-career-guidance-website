@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} — Career Guide{% endblock %}
+{% block description %}{{ career.summary }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="{{ url_for('home') }}">Home</a>
+      <span aria-hidden="true">/</span>
+      <a href="{{ url_for('careers') }}">Careers</a>
+      <span aria-hidden="true">/</span>
+      <span>{{ title }}</span>
+    </div>
+    <span class="badge badge-accent" style="margin-bottom: 12px;">{{ career.category }}</span>
+    <h1>{{ title }}</h1>
+    <p class="page-header-lead">{{ career.summary }}</p>
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px;">
+      <a href="{{ url_for('assessment', interest=career.interests[0], skill=career.skills[0]) }}" class="btn btn-primary btn-sm">Test your match for this path</a>
+      <a href="{{ url_for('roadmaps', career=career.slug) }}" class="btn btn-secondary btn-sm">Open full progress tracker</a>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 34px;">
+  <div class="container detail-layout">
+    <div>
+      <div class="card" style="margin-bottom: 24px;">
+        <h2 style="font-size: 1.75rem; margin-bottom: 14px;">What you typically do</h2>
+        <ul style="margin: 0; padding-left: 20px; color: var(--ink-muted); display: grid; gap: 8px;">
+          {% for item in career.responsibilities %}
+          <li>{{ item }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <h2 style="font-size: 1.75rem; margin-bottom: 14px;">Step-by-step learning roadmap</h2>
+      <p class="muted" style="margin-bottom: 16px;">Check off milestones as you progress — your checkboxes are saved automatically in your browser.</p>
+
+      {% for phase in career.roadmap_phases %}
+      {% set phase_idx = loop.index0 %}
+      <div class="phase-card">
+        <div class="phase-header">
+          <h3>{{ phase.phase }}</h3>
+          <span class="badge badge-neutral">{{ phase.duration }}</span>
+        </div>
+        <ul class="roadmap-list">
+          {% for task in phase.tasks %}
+          {% set task_key = career.slug ~ '-p' ~ phase_idx ~ '-t' ~ loop.index0 %}
+          <li class="roadmap-item">
+            <input type="checkbox" data-progress-key="{{ task_key }}" id="chk-{{ task_key }}">
+            <span>{{ task }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+
+    <aside>
+      <div class="card" style="margin-bottom: 20px;">
+        <h3 style="margin-bottom: 12px;">Core skills</h3>
+        <div class="chip-row" style="margin-bottom: 18px;">
+          {% for skill in career.skills %}
+          <a href="{{ url_for('assessment', skill=skill) }}" class="chip chip-matched">{{ skill }}</a>
+          {% endfor %}
+        </div>
+
+        <h3 style="margin-bottom: 12px;">Aligned interests</h3>
+        <div class="chip-row" style="margin-bottom: 18px;">
+          {% for interest in career.interests %}
+          <a href="{{ url_for('assessment', interest=interest) }}" class="chip">{{ interest }}</a>
+          {% endfor %}
+        </div>
+
+        <h3 style="margin-bottom: 10px;">Common entry-level titles</h3>
+        <ul style="margin: 0; padding-left: 18px; color: var(--ink-muted); font-size: 0.92rem; display: grid; gap: 5px;">
+          {% for role in career.entry_roles %}
+          <li>{{ role }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom: 12px;">Free learning resources</h3>
+        {% for res in career.resources %}
+        <a class="resource-link" href="{{ res.url }}" target="_blank" rel="noopener noreferrer">
+          <span>
+            <strong style="display: block; font-size: 0.91rem;">{{ res.title }}</strong>
+            <span class="subtle" style="font-size: 0.78rem;">External · {{ res.type }}</span>
+          </span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        {% endfor %}
+      </div>
+    </aside>
+  </div>
+
+  {% if related %}
+  <div class="container" style="margin-top: 44px; padding-top: 32px; border-top: 1px solid var(--border);">
+    <h2 style="font-size: 1.7rem; margin-bottom: 18px;">Related paths in {{ career.category }}</h2>
+    <div class="grid-3">
+      {% for item in related %}
+      <article class="card card-interactive career-card">
+        <h3 class="career-card-title"><a href="{{ url_for('career_detail', slug=item.slug) }}">{{ item.title }}</a></h3>
+        <p class="career-card-tagline">{{ item.tagline }}</p>
+        <div class="career-card-footer">
+          <a href="{{ url_for('career_detail', slug=item.slug) }}" style="font-size: 0.88rem; font-weight: 600;">Explore →</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

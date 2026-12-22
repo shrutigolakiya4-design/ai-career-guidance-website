@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}AI Career Guidance System — Explore Your Next Path{% endblock %}
+{% block description %}Discover technology careers matched to your interests and skills with transparent scoring, skill-gap lists, and interactive learning roadmaps.{% endblock %}
+
+{% block content %}
+<section class="hero-section">
+  <div class="container hero-grid">
+    <div>
+      <p class="eyebrow">Transparent career exploration</p>
+      <h1>Find the tech path that fits how you think and build.</h1>
+      <p class="hero-lead">
+        Select your interests and current skills to compare {{ total_careers }} technology careers, inspect matched and missing skills, and follow a step-by-step roadmap built for students and beginners.
+      </p>
+      <div class="hero-cta-row">
+        <a href="{{ url_for('assessment') }}" class="btn btn-primary btn-lg" id="hero-start-btn">Start career assessment</a>
+        <a href="{{ url_for('careers') }}" class="btn btn-secondary btn-lg" id="hero-explore-btn">Explore {{ total_careers }} careers</a>
+      </div>
+      <div class="hero-metrics" aria-label="System overview">
+        <div>
+          <span class="metric-value">{{ total_careers }}</span>
+          <span class="metric-label">Career tracks</span>
+        </div>
+        <div>
+          <span class="metric-value">{{ total_skills }}</span>
+          <span class="metric-label">Mapped core skills</span>
+        </div>
+        <div>
+          <span class="metric-value">2</span>
+          <span class="metric-label">Explainable engines</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="hero-media">
+      <div class="hero-image-frame">
+        <img src="{{ url_for('static', filename='images/hero-guidance.jpg') }}" alt="Editorial illustration showing a compass, an open sketchbook with a roadmap path, stepping stones, and a laptop">
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section-header-center">
+      <p class="eyebrow">How it works</p>
+      <h2>Clear guidance without black-box guesses</h2>
+      <p class="section-desc">Every recommendation shows the exact formula, overlapping skills, and practical next steps behind the ranking.</p>
+    </div>
+
+    <div class="grid-3">
+      <article class="card card-flat">
+        <span class="step-number">01</span>
+        <h3>Map your profile</h3>
+        <p class="muted">Pick your education level, preferred work style, interests, and skills you have tried so far. You can also load a sample student profile in one click.</p>
+      </article>
+      <article class="card card-flat">
+        <span class="step-number">02</span>
+        <h3>Compare two engines</h3>
+        <p class="muted">Run a transparent rule-based overlap baseline, a starter scikit-learn Decision Tree classifier, or a hybrid blend of both.</p>
+      </article>
+      <article class="card card-flat">
+        <span class="step-number">03</span>
+        <h3>Follow your roadmap</h3>
+        <p class="muted">See which skills are already covered, which ones to explore next, and check off phased learning milestones saved in your browser.</p>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="section section-alt">
+  <div class="container">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Career directory</p>
+        <h2>Featured career paths</h2>
+        <p class="section-desc">Browse responsibilities, starter roles, open learning links, and full roadmaps for every path.</p>
+      </div>
+      <a href="{{ url_for('careers') }}" class="btn btn-secondary" id="home-view-all-careers">View all {{ total_careers }} paths</a>
+    </div>
+
+    <div class="grid-3">
+      {% for career in featured_careers %}
+      <article class="card card-interactive career-card">
+        <span class="badge badge-neutral" style="align-self: flex-start;">{{ career.category }}</span>
+        <h3 class="career-card-title">
+          <a href="{{ url_for('career_detail', slug=career.slug) }}">{{ career.title }}</a>
+        </h3>
+        <p class="career-card-tagline">{{ career.tagline }}</p>
+        <div class="chip-row" style="margin-bottom: 16px;">
+          {% for skill in career.skills[:3] %}
+          <span class="chip">{{ skill }}</span>
+          {% endfor %}
+        </div>
+        <div class="career-card-footer">
+          <a href="{{ url_for('career_detail', slug=career.slug) }}" style="font-size: 0.88rem; font-weight: 600;">Read guide →</a>
+          <a href="{{ url_for('roadmaps', career=career.slug) }}" class="muted" style="font-size: 0.84rem;">Roadmap</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="callout callout-amber" style="margin-bottom: 42px;">
+      <p class="callout-title">An honest note on scoring &amp; AI</p>
+      <p class="muted" style="margin-bottom: 8px;">
+        The baseline overlap score uses exact set intersections against each career profile. The Decision Tree model is trained on {{ model_meta.training_samples }} hand-authored illustrative examples to demonstrate an end-to-end scikit-learn pipeline. Neither score guarantees job placement or salary outcomes.
+      </p>
+      <a href="{{ url_for('methodology') }}" style="font-weight: 600; font-size: 0.9rem;">Inspect the full methodology &amp; JSON API →</a>
+    </div>
+
+    <div class="cta-band">
+      <div>
+        <h2>Ready to see your top three matches?</h2>
+        <p>It takes less than two minutes. No sign-up required — your checklist progress stays right in your browser.</p>
+      </div>
+      <a href="{{ url_for('assessment') }}" class="btn btn-secondary btn-lg" id="bottom-cta-btn">Take the assessment</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

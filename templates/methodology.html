@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% block title %}How It Works &amp; Methodology — AI Career Guidance System{% endblock %}
+{% block description %}Inspect the exact rule-based scoring formula, scikit-learn Decision Tree classifier metadata, limitations, and JSON API endpoints.{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="{{ url_for('home') }}">Home</a>
+      <span aria-hidden="true">/</span>
+      <span>How It Works</span>
+    </div>
+    <h1>Transparent methodology</h1>
+    <p class="page-header-lead">
+      Career tools should explain how they rank every option. Below is the exact math, model configuration, dataset note, and public API behind this site.
+    </p>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 34px;">
+  <div class="container">
+    <div class="summary-strip">
+      <div class="summary-tile">
+        <div class="summary-tile-label">Careers modeled</div>
+        <div class="summary-tile-value mono">{{ career_count }}</div>
+      </div>
+      <div class="summary-tile">
+        <div class="summary-tile-label">Training examples</div>
+        <div class="summary-tile-value mono">{{ model_meta.training_samples }}</div>
+      </div>
+      <div class="summary-tile">
+        <div class="summary-tile-label">Binary features</div>
+        <div class="summary-tile-value mono">{{ model_meta.feature_count }}</div>
+      </div>
+      <div class="summary-tile">
+        <div class="summary-tile-label">Tree depth</div>
+        <div class="summary-tile-value mono">{{ model_meta.tree_depth }}</div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom: 24px;">
+      <article class="card">
+        <span class="badge badge-neutral" style="margin-bottom: 10px;">Engine 1 · recommender.py</span>
+        <h2 style="font-size: 1.75rem; margin-bottom: 10px;">Rule-based overlap baseline</h2>
+        <p class="muted">
+          Every career has a curated set of aligned interests and core skills. The baseline compares your selections using simple set intersections so anyone can verify the score by hand:
+        </p>
+        <pre class="code-block">overlap = (|matched_interests| + |matched_skills|)
+        / (|career_interests| + |career_skills|)
+        * 100</pre>
+        <p class="muted" style="font-size: 0.92rem;">
+          When an optional work style preference matches the career profile (and at least one interest or skill matched), a small +6 bonus is applied and capped at 100%.
+        </p>
+      </article>
+
+      <article class="card">
+        <span class="badge badge-accent" style="margin-bottom: 10px;">Engine 2 · career_model.py</span>
+        <h2 style="font-size: 1.75rem; margin-bottom: 10px;">scikit-learn Decision Tree</h2>
+        <p class="muted">
+          User selections are one-hot encoded with <code>DictVectorizer</code> into binary indicators (<code>interest_*</code> and <code>skill_*</code>) and passed to a <code>DecisionTreeClassifier</code>.
+        </p>
+        <pre class="code-block">hybrid_score  = 0.75 * baseline_score
+              + 0.25 * ml_probability
+
+ml_mode_score = 0.55 * baseline_score
+              + 0.45 * ml_probability</pre>
+        <p class="muted" style="font-size: 0.92rem;">
+          In <strong>Hybrid</strong> mode (default), direct overlap provides stability while the Decision Tree adds a classification signal across all {{ model_meta.career_classes }} classes.
+        </p>
+      </article>
+    </div>
+
+    <div class="callout callout-amber" style="margin-bottom: 34px;">
+      <p class="callout-title">Dataset limitations &amp; future roadmap</p>
+      <p class="muted" style="font-size: 0.94rem;">
+        {{ model_meta.note }} Natural next upgrades include collecting anonymized survey data, cross-validating larger ensemble models, and adding NLP resume/project skill extraction.
+      </p>
+    </div>
+
+    <h2 style="margin-bottom: 14px;">Public JSON API</h2>
+    <p class="muted" style="margin-bottom: 16px;">Developers and instructors can query the matching engine directly over HTTP:</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Method</th>
+            <th>Endpoint</th>
+            <th>Purpose</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><span class="badge badge-accent">GET</span></td>
+            <td><a class="mono" href="{{ url_for('api_health') }}">/api/health</a></td>
+            <td>Service health and total career count.</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-accent">GET</span></td>
+            <td><a class="mono" href="{{ url_for('api_careers') }}">/api/careers</a></td>
+            <td>List all careers (supports <code>?category=</code> and <code>?q=</code>).</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-accent">GET</span></td>
+            <td><a class="mono" href="{{ url_for('api_career_detail', slug='data-analyst') }}">/api/careers/&lt;slug&gt;</a></td>
+            <td>Retrieve a single career profile, roadmap phases, and links.</td>
+          </tr>
+          <tr>
+            <td><span class="badge badge-amber">POST</span></td>
+            <td><code class="mono">/api/recommend</code></td>
+            <td>Score a JSON body with <code>interests</code>, <code>skills</code>, optional <code>work_style</code>, and <code>mode</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <pre class="code-block" style="margin-top: 16px;">curl -X POST http://127.0.0.1:5000/api/recommend \
+  -H "Content-Type: application/json" \
+  -d '{"interests": ["Data", "Mathematics"], "skills": ["Python", "SQL"], "mode": "hybrid"}'</pre>
+  </div>
+</section>
+{% endblock %}

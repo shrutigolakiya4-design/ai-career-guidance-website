@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found — AI Career Guidance System{% endblock %}
+
+{% block content %}
+<section class="section" style="padding: 90px 0;">
+  <div class="container-narrow" style="text-align: center;">
+    <p class="eyebrow">404 error</p>
+    <h1>We could not find that page.</h1>
+    <p class="muted" style="margin: 16px auto 26px; max-width: 46ch;">
+      The career guide or link you followed may have moved or does not exist. Try exploring all paths or starting the assessment.
+    </p>
+    <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 12px;">
+      <a href="{{ url_for('home') }}" class="btn btn-primary">Back to home</a>
+      <a href="{{ url_for('careers') }}" class="btn btn-secondary">Browse careers</a>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,221 @@
+{% extends "base.html" %}
+{% block title %}Career Matches for {{ name }} — AI Career Guidance System{% endblock %}
+{% block description %}Personalized career matches, skill-gap breakdown, and step-by-step roadmaps based on your selected interests and skills.{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 18px;">
+      <div>
+        <div class="breadcrumb">
+          <a href="{{ url_for('home') }}">Home</a>
+          <span aria-hidden="true">/</span>
+          <a href="{{ url_for('assessment') }}">Assessment</a>
+          <span aria-hidden="true">/</span>
+          <span>Results</span>
+        </div>
+        <h1>Career matches for {{ name }}</h1>
+        <p class="page-header-lead">
+          Education: <strong>{{ education }}</strong>
+          {% if work_style_label %} · Work style: <strong>{{ work_style_label }}</strong>{% endif %}
+        </p>
+      </div>
+      <div class="no-print" style="display: flex; flex-wrap: wrap; gap: 10px;">
+        <button type="button" class="btn btn-secondary btn-sm" id="print-report-btn">Print report</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="download-report-btn">Download JSON</button>
+        <a href="{{ url_for('assessment') }}" class="btn btn-primary btn-sm">Retake assessment</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 32px;">
+  <div class="container">
+    <div class="summary-strip">
+      <div class="summary-tile">
+        <div class="summary-tile-label">Top match</div>
+        <div class="summary-tile-value">{{ results[0].title }}</div>
+      </div>
+      <div class="summary-tile">
+        <div class="summary-tile-label">Engine used</div>
+        <div class="summary-tile-value">{{ mode | capitalize }}</div>
+      </div>
+      <div class="summary-tile">
+        <div class="summary-tile-label">ML model pick</div>
+        <div class="summary-tile-value">{{ ml_top_career or "—" }}</div>
+      </div>
+      <div class="summary-tile">
+        <div class="summary-tile-label">Inputs analyzed</div>
+        <div class="summary-tile-value">{{ selected_interests|length }} interests · {{ selected_skills|length }} skills</div>
+      </div>
+    </div>
+
+    <div class="card card-flat" style="margin-bottom: 28px; padding: 18px 22px;">
+      <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: center;">
+        <div>
+          <span class="subtle" style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">Your interests:</span>
+          <div class="chip-row" style="margin-top: 6px;">
+            {% for item in selected_interests %}
+            <span class="chip">{{ item }}</span>
+            {% else %}
+            <span class="subtle" style="font-size: 0.88rem;">None selected</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div>
+          <span class="subtle" style="font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;">Your skills:</span>
+          <div class="chip-row" style="margin-top: 6px;">
+            {% for item in selected_skills %}
+            <span class="chip">{{ item }}</span>
+            {% else %}
+            <span class="subtle" style="font-size: 0.88rem;">None selected</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <h2 style="margin-bottom: 18px;">Top 3 recommendations</h2>
+
+    {% for career in results %}
+    <article class="result-card {% if loop.index == 1 %}rank-1{% endif %}">
+      <div class="result-top">
+        <div>
+          <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+            <span class="result-rank">Match #{{ loop.index }}</span>
+            <span class="badge badge-neutral">{{ career.category }}</span>
+            {% if career.ml_prediction %}
+            <span class="badge badge-accent">Decision Tree top pick</span>
+            {% endif %}
+            {% if career.work_style_match %}
+            <span class="badge badge-amber">Work style aligned</span>
+            {% endif %}
+          </div>
+          <h3 class="result-title">{{ career.title }}</h3>
+          <p class="muted">{{ career.tagline }}</p>
+        </div>
+        <div class="score-pill">
+          <span class="score-number">{{ career.score }}%</span>
+          <span class="score-caption">{{ mode | capitalize }} score</span>
+        </div>
+      </div>
+
+      <div class="progress-track" aria-label="Match score bar">
+        <div class="progress-fill" style="width: {{ career.score }}%;"></div>
+      </div>
+
+      <div class="breakdown-row">
+        <div class="breakdown-item">
+          <span>Interest overlap</span>
+          <strong>{{ career.interest_score }}%</strong>
+        </div>
+        <div class="breakdown-item">
+          <span>Skill overlap</span>
+          <strong>{{ career.skill_score }}%</strong>
+        </div>
+        <div class="breakdown-item">
+          <span>ML class probability</span>
+          <strong>{{ career.ml_probability }}%</strong>
+        </div>
+      </div>
+
+      <div class="result-columns">
+        <div>
+          <h4 class="result-subhead">Skills you already selected</h4>
+          <div class="chip-row">
+            {% for skill in career.matched_skills %}
+            <span class="chip chip-matched">✓ {{ skill }}</span>
+            {% else %}
+            <span class="muted" style="font-size: 0.9rem;">No direct skill matches yet — great starting slate.</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div>
+          <h4 class="result-subhead">Skills to explore next</h4>
+          <div class="chip-row">
+            {% for skill in career.missing_skills %}
+            <span class="chip chip-missing">+ {{ skill }}</span>
+            {% else %}
+            <span class="chip chip-matched">All starter profile skills covered</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-bottom: 20px;">
+        <h4 class="result-subhead">Suggested learning roadmap (click to track progress)</h4>
+        <ul class="roadmap-list">
+          {% for step in career.roadmap %}
+          {% set step_key = career.slug ~ '-step-' ~ loop.index0 %}
+          <li class="roadmap-item">
+            <input type="checkbox" data-progress-key="{{ step_key }}" id="chk-{{ step_key }}">
+            <span>{{ step }}</span>
+          </li>
+          {% endfor %}
+        </ul>
+      </div>
+
+      <div class="no-print" style="display: flex; flex-wrap: wrap; gap: 10px; padding-top: 14px; border-top: 1px solid var(--border);">
+        <a href="{{ url_for('career_detail', slug=career.slug) }}" class="btn btn-primary btn-sm">Open full career guide</a>
+        <a href="{{ url_for('roadmaps', career=career.slug) }}" class="btn btn-secondary btn-sm">Detailed phased roadmap</a>
+      </div>
+    </article>
+    {% endfor %}
+
+    {% if other_results %}
+    <div style="margin-top: 40px;">
+      <h2 style="margin-bottom: 8px;">Compare all other career paths</h2>
+      <p class="muted" style="margin-bottom: 18px;">Showing every remaining career ranked by the {{ mode_label }} engine so the full scoring stays transparent.</p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Career path</th>
+              <th>Category</th>
+              <th>Score</th>
+              <th>Interest</th>
+              <th>Skills</th>
+              <th>ML Prob.</th>
+              <th>Missing skills</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in other_results %}
+            <tr>
+              <td><a href="{{ url_for('career_detail', slug=item.slug) }}" style="font-weight: 600;">{{ item.title }}</a></td>
+              <td>{{ item.category }}</td>
+              <td class="mono"><strong>{{ item.score }}%</strong></td>
+              <td class="mono">{{ item.interest_score }}%</td>
+              <td class="mono">{{ item.skill_score }}%</td>
+              <td class="mono">{{ item.ml_probability }}%</td>
+              <td class="muted">{{ item.missing_skills | join(", ") if item.missing_skills else "None" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="callout callout-amber" style="margin-top: 32px;">
+      <p class="callout-title">Guidance disclaimer</p>
+      <p class="muted" style="font-size: 0.9rem;">
+        Scores are exploratory indicators calculated from your selected inputs using {{ mode_label }}. They are not validated predictions of hiring or salary outcomes. Explore day-to-day responsibilities and talk to mentors or practitioners before committing to a track.
+      </p>
+    </div>
+  </div>
+</section>
+
+<script id="report-data-json" type="application/json">
+{{ {
+  "name": name,
+  "education": education,
+  "mode": mode,
+  "ml_top_career": ml_top_career,
+  "selected_interests": selected_interests,
+  "selected_skills": selected_skills,
+  "top_matches": results | map(attribute='title') | list,
+  "scores": results | map(attribute='score') | list
+} | tojson }}
+</script>
+{% endblock %}

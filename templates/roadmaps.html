@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Learning Roadmaps — AI Career Guidance System{% endblock %}
+{% block description %}Interactive phased learning roadmaps for 10 technology careers with browser-saved milestone tracking.{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="{{ url_for('home') }}">Home</a>
+      <span aria-hidden="true">/</span>
+      <span>Roadmaps</span>
+    </div>
+    <h1>Interactive learning roadmaps</h1>
+    <p class="page-header-lead">
+      Pick any career track to inspect a realistic week-by-week learning sequence. Checked milestones stay saved locally in your browser.
+    </p>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 32px;">
+  <div class="container roadmap-layout">
+    <nav class="track-nav" aria-label="Career roadmap tracks">
+      {% for item in careers %}
+      <a
+        href="{{ url_for('roadmaps', career=item.slug) }}"
+        class="track-nav-link {% if item.slug == selected_career.slug %}active{% endif %}"
+      >
+        <span>{{ item.title }}</span>
+        <span aria-hidden="true">→</span>
+      </a>
+      {% endfor %}
+    </nav>
+
+    <div>
+      <div class="card" style="margin-bottom: 22px;">
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 14px;">
+          <div>
+            <span class="badge badge-accent" style="margin-bottom: 8px;">{{ selected_career.category }}</span>
+            <h2 style="font-size: 2rem;">{{ selected_title }}</h2>
+            <p class="muted" style="margin-top: 6px;">{{ selected_career.tagline }}</p>
+          </div>
+          <div style="text-align: right; min-width: 140px;">
+            <span class="mono" id="track-progress-label" style="font-size: 1.4rem; font-weight: 600; color: var(--accent);">0%</span>
+            <span class="subtle" style="display: block; font-size: 0.8rem;">Milestones completed</span>
+          </div>
+        </div>
+
+        <div class="progress-track" aria-label="Track completion progress">
+          <div class="progress-fill" id="track-progress-bar" style="width: 0%;"></div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;">
+          <a href="{{ url_for('career_detail', slug=selected_career.slug) }}" style="font-weight: 600; font-size: 0.9rem;">Read full role guide &amp; resources →</a>
+          <button type="button" class="btn btn-ghost btn-sm" id="reset-track-btn" data-track-prefix="{{ selected_career.slug }}-p">Reset this track</button>
+        </div>
+      </div>
+
+      <div id="roadmap-tracker-container">
+        {% for phase in selected_career.roadmap_phases %}
+        {% set phase_idx = loop.index0 %}
+        <div class="phase-card">
+          <div class="phase-header">
+            <h3>{{ phase.phase }}</h3>
+            <span class="badge badge-neutral">{{ phase.duration }}</span>
+          </div>
+          <ul class="roadmap-list">
+            {% for task in phase.tasks %}
+            {% set task_key = selected_career.slug ~ '-p' ~ phase_idx ~ '-t' ~ loop.index0 %}
+            <li class="roadmap-item">
+              <input type="checkbox" data-progress-key="{{ task_key }}" data-track-item="true" id="chk-{{ task_key }}">
+              <span>{{ task }}</span>
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

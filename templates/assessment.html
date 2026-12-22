@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Career Assessment — AI Career Guidance System{% endblock %}
+{% block description %}Select your education level, interests, and skills to generate personalized career matches with skill-gap analysis and learning roadmaps.{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container-narrow">
+    <div class="breadcrumb">
+      <a href="{{ url_for('home') }}">Home</a>
+      <span aria-hidden="true">/</span>
+      <span>Assessment</span>
+    </div>
+    <h1>Tell us what you enjoy and know</h1>
+    <p class="page-header-lead">
+      Choose the interests that excite you and any skills you have already practiced. Even a couple of selections are enough to generate ranked career matches.
+    </p>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 34px;">
+  <div class="container-narrow">
+    {% if error %}
+    <div class="callout callout-error" role="alert">
+      <strong>Could not generate matches:</strong> {{ error }}
+    </div>
+    {% endif %}
+
+    <div class="sample-bar" aria-label="Quick sample profiles">
+      <span class="sample-bar-label">Try a sample profile:</span>
+      {% for sample in sample_profiles %}
+      <button
+        type="button"
+        class="btn btn-secondary btn-sm sample-profile-btn"
+        data-sample='{{ sample | tojson }}'
+        id="sample-{{ sample.id }}"
+      >{{ sample.label }}</button>
+      {% endfor %}
+      <button type="button" class="btn btn-ghost btn-sm" id="clear-assessment-btn">Clear all</button>
+    </div>
+
+    <form action="{{ url_for('recommend') }}" method="post" id="assessment-form" novalidate>
+      <div class="form-section">
+        <div class="form-section-head">
+          <h2>1. About you</h2>
+          <span class="subtle" style="font-size: 0.85rem;">Basic context</span>
+        </div>
+        <div class="form-grid">
+          <div class="field">
+            <label for="name">Your name <span class="subtle">(optional)</span></label>
+            <input class="input" id="name" name="name" type="text" placeholder="e.g., Priya" value="{{ submitted_name | default('') }}">
+          </div>
+          <div class="field">
+            <label for="education">Education level <span style="color: var(--amber);">*</span></label>
+            <select id="education" name="education" required>
+              <option value="">Choose your education level</option>
+              {% for level in education_levels %}
+              <option value="{{ level }}" {% if submitted_education == level %}selected{% endif %}>{{ level }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 18px;">
+          <label for="work_style">Preferred work style <span class="subtle">(optional bonus signal)</span></label>
+          <select id="work_style" name="work_style">
+            <option value="">No strong preference yet</option>
+            {% for ws in work_styles %}
+            <option value="{{ ws.id }}" {% if submitted_work_style == ws.id %}selected{% endif %}>{{ ws.label }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-head">
+          <h2>2. What are you interested in?</h2>
+          <span class="badge badge-neutral" id="interests-count">0 selected</span>
+        </div>
+        <div class="choice-grid" role="group" aria-label="Interests">
+          {% for item in interests %}
+          {% set checked = (item == preselect_interest) %}
+          <label class="choice-pill {% if checked %}selected{% endif %}">
+            <input type="checkbox" name="interests" value="{{ item }}" {% if checked %}checked{% endif %}>
+            <span class="check-dot" aria-hidden="true">{% if checked %}✓{% endif %}</span>
+            <span>{{ item }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-head">
+          <h2>3. Which skills do you have right now?</h2>
+          <span class="badge badge-neutral" id="skills-count">0 selected</span>
+        </div>
+        <p class="muted" style="font-size: 0.88rem; margin-bottom: 14px;">Beginner familiarity counts — select anything you have studied, built with, or practiced.</p>
+        <div class="choice-grid" role="group" aria-label="Skills">
+          {% for item in skills %}
+          {% set checked = (item == preselect_skill) %}
+          <label class="choice-pill {% if checked %}selected{% endif %}">
+            <input type="checkbox" name="skills" value="{{ item }}" {% if checked %}checked{% endif %}>
+            <span class="check-dot" aria-hidden="true">{% if checked %}✓{% endif %}</span>
+            <span>{{ item }}</span>
+          </label>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="form-section">
+        <div class="form-section-head">
+          <h2>4. Matching engine</h2>
+          <a href="{{ url_for('methodology') }}" style="font-size: 0.85rem;">Compare methods →</a>
+        </div>
+        <div class="mode-grid" role="radiogroup" aria-label="Matching engine">
+          {% set active_mode = submitted_mode | default('hybrid') %}
+          <label class="mode-card {% if active_mode == 'hybrid' %}selected{% endif %}">
+            <input type="radio" name="mode" value="hybrid" {% if active_mode == 'hybrid' %}checked{% endif %}>
+            <strong>Hybrid (Recommended)</strong>
+            <span>75% direct overlap + 25% Decision Tree probability.</span>
+          </label>
+          <label class="mode-card {% if active_mode == 'baseline' %}selected{% endif %}">
+            <input type="radio" name="mode" value="baseline" {% if active_mode == 'baseline' %}checked{% endif %}>
+            <strong>Rule-based Baseline</strong>
+            <span>Pure transparent set-overlap percentage.</span>
+          </label>
+          <label class="mode-card {% if active_mode == 'ml' %}selected{% endif %}">
+            <input type="radio" name="mode" value="ml" {% if active_mode == 'ml' %}checked{% endif %}>
+            <strong>Decision Tree (ML)</strong>
+            <span>Ranks scikit-learn predicted class first.</span>
+          </label>
+        </div>
+      </div>
+
+      <p id="form-error-inline" class="callout callout-error" style="display: none;" role="alert"></p>
+
+      <div class="assessment-actions">
+        <span class="muted" style="font-size: 0.88rem;">Select at least one interest or skill to continue.</span>
+        <button type="submit" class="btn btn-primary btn-lg" id="submit-assessment-btn">Find my career matches →</button>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}

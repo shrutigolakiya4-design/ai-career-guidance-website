@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Explore Careers — AI Career Guidance System{% endblock %}
+{% block description %}Browse {{ total_count }} technology career paths with core skills, responsibilities, starter roles, and structured learning roadmaps.{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div class="container">
+    <div class="breadcrumb">
+      <a href="{{ url_for('home') }}">Home</a>
+      <span aria-hidden="true">/</span>
+      <span>Careers</span>
+    </div>
+    <h1>Explore {{ total_count }} career paths</h1>
+    <p class="page-header-lead">
+      Filter by focus area or search by skill and topic to compare responsibilities, entry-level roles, and free learning guides.
+    </p>
+  </div>
+</section>
+
+<section class="section" style="padding-top: 32px;">
+  <div class="container">
+    <div class="toolbar">
+      <div class="filter-tabs" role="navigation" aria-label="Filter careers by category">
+        {% for cat in categories %}
+        <a
+          href="{{ url_for('careers', category=cat, q=query if query else None) }}"
+          class="filter-tab {% if selected_category == cat %}active{% endif %}"
+          id="filter-{{ cat | lower | replace(' ', '-') | replace('&', 'and') }}"
+        >{{ cat }}</a>
+        {% endfor %}
+      </div>
+
+      <form class="search-form" action="{{ url_for('careers') }}" method="get" role="search">
+        {% if selected_category != 'All' %}
+        <input type="hidden" name="category" value="{{ selected_category }}">
+        {% endif %}
+        <label class="sr-only" for="career-search">Search careers or skills</label>
+        <input class="input" type="search" id="career-search" name="q" value="{{ query }}" placeholder="Search skill or career…">
+        <button class="btn btn-secondary btn-sm" type="submit">Search</button>
+      </form>
+    </div>
+
+    {% if careers %}
+    <div class="grid-3">
+      {% for career in careers %}
+      <article class="card card-interactive career-card">
+        <span class="badge badge-neutral" style="align-self: flex-start;">{{ career.category }}</span>
+        <h2 class="career-card-title" style="font-family: var(--font-body); font-weight: 700;">
+          <a href="{{ url_for('career_detail', slug=career.slug) }}">{{ career.title }}</a>
+        </h2>
+        <p class="career-card-tagline">{{ career.tagline }}</p>
+        <div class="chip-row" style="margin-bottom: 14px;">
+          {% for skill in career.skills %}
+          <span class="chip">{{ skill }}</span>
+          {% endfor %}
+        </div>
+        <div class="career-card-footer">
+          <a href="{{ url_for('career_detail', slug=career.slug) }}" style="font-size: 0.88rem; font-weight: 600;">View full guide →</a>
+          <a href="{{ url_for('roadmaps', career=career.slug) }}" class="muted" style="font-size: 0.84rem;">Roadmap</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card card-flat" style="text-align: center; padding: 48px 24px;">
+      <h3>No matching career paths found</h3>
+      <p class="muted" style="margin-top: 8px;">Try clearing your search term or switching back to all categories.</p>
+      <a href="{{ url_for('careers') }}" class="btn btn-secondary btn-sm" style="margin-top: 12px;">Reset filters</a>
+    </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
