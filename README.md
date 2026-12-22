@@ -1,5 +1,7 @@
 # AI Career Guidance System
 
+**Live website:** https://shrutigolakiya4-design.github.io/ai-career-guidance-website/
+
 A full multi-page Flask web application that helps students explore technology careers from their interests, current skills, and preferred work style — combining a transparent rule-based overlap baseline with a starter `scikit-learn` Decision Tree classifier.
 
 > **Transparency note:** The current matching scores and `DecisionTreeClassifier` (trained on 40 hand-authored illustrative profiles across 10 careers) are designed for **exploratory student guidance** and educational demonstration — not as validated predictions of employment or salary outcomes.
